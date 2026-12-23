@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>preflight probe</title>
+</head>
+<body>
+  <pre id="probe"></pre>
+  <script>
+    // Preflight probe page (not the demo): reports WebGL2 capability, renderer
+    // string, float render target support, AudioContext availability and a
+    // timed three.js CDN import as JSON in <pre id="probe">.
+    (async () => {
+      const report = {
+        webgl2: false,
+        renderer: null,
+        colorBufferFloat: false,
+        maxTextureSize: null,
+        redReadback: { ok: false, pixel: null },
+        audioContext: false,
+        three: { ok: false, error: null, ms: null },
+        errors: []
+      };
+      const startedAt = performance.now();
+
+      window.addEventListener("error", (event) => {
+        report.errors.push("window.onerror: " + event.message);
+      });
+      const nativeConsoleError = console.error.bind(console);
+      console.error = (...args) => {
+        report.errors.push("console.error: " + args.join(" "));
+        nativeConsoleError(...args);
+      };
+
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 64;
+        canvas.height = 64;
+        const gl = canvas.getContext("webgl2");
+        if (gl) {
+          report.webgl2 = true;
+          const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+          if (debugInfo) {
+            report.renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+          }
+          report.colorBufferFloat = Boolean(gl.getExtension("EXT_color_buffer_float"));
+          report.maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+          gl.clearColor(1, 0, 0, 1);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          const pixel = new Uint8Array(4);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+          report.redReadback = {
+            ok: pixel[0] > 200 && pixel[1] < 50 && pixel[2] < 50,
+            pixel: Array.from(pixel)
+          };
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+      } catch (error) {
+        report.errors.push("webgl2: " + String(error && error.message || error));
+      }
+
+      report.audioContext = typeof AudioContext !== "undefined";
+
+      try {
+        const threeUrl = "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+        const timeout = new Promise((resolve, reject) => {
+          setTimeout(() => reject(new Error("three import timeout after 8s")), 8000);
+        });
+        const importStartedAt = performance.now();
+        const three = await Promise.race([import(threeUrl), timeout]);
+        report.three = {
+          ok: true,
+          version: three.REVISION,
+          ms: Math.round(performance.now() - importStartedAt)
+        };
+      } catch (error) {
+        report.three = { ok: false, error: String(error && error.message || error), ms: null };
+      }
+
+      report.durationMs = Math.round(performance.now() - startedAt);
+      try {
+        document.getElementById("probe").textContent = JSON.stringify(report);
+      } catch (error) {
+        report.errors.push("write: " + String(error && error.message || error));
+      }
+      document.title = "DONE";
+    })();
+  </script>
+</body>
+</html>

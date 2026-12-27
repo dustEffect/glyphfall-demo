@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABYSS</title>
+<style>
+  /* Markup-only page: all logic lives in src/main.js and src/app/*. */
+  html, body {
+    margin: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #020b14;
+  }
+  #canvas-host, #canvas-host canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #demo-report {
+    display: none; /* hidden by CSS; ?debug=1 writes the report here */
+  }
+  #overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #020b14;
+    color: #9fe8ff;
+    font-family: monospace;
+  }
+  #overlay.loader-hidden { display: none; }
+  #overlay.loader-error .loader-fill { background: #ff3d9a; }
+  .loader-bar { width: 40vw; height: 4px; background: #06304a; }
+  .loader-fill { width: 0%; height: 100%; background: #1de9b6; }
+  .loader-status { font-size: 12px; }
+  /* UI overlay (T6): fixed, no scroll; the buttons are the only hit areas. */
+  .ui-root {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    font-family: monospace;
+    color: #9fe8ff;
+  }
+  .ui-title { position: absolute; top: 8px; left: 0; width: 100%; }
+  .ui-act { position: absolute; top: 58px; left: 12px; font-size: 12px; opacity: 0.85; }
+  .ui-fps { position: absolute; top: 58px; right: 12px; font-size: 12px; opacity: 0.85; }
+  .ui-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(6, 48, 74, 0.7);
+  }
+  .ui-progress-fill { width: 0%; height: 100%; background: #1de9b6; }
+  .ui-button {
+    position: absolute;
+    pointer-events: auto;
+    padding: 4px 10px;
+    background: rgba(2, 11, 20, 0.55);
+    color: #9fe8ff;
+    border: 1px solid rgba(159, 232, 255, 0.35);
+    font: 12px monospace;
+    opacity: 0.75;
+    cursor: pointer;
+  }
+  .ui-button:hover { opacity: 1; }
+  .ui-start { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .ui-skip { right: 10px; bottom: 12px; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-host"></div>
+<div id="overlay"></div>
+<pre id="demo-report"></pre>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

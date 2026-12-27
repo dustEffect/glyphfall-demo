@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>probe</title>
+</head>
+<body>
+<pre id="probe">PENDING</pre>
+<script>
+// Preflight probe page (not the demo): verifies WebGL2, CDN import and
+// AudioContext in headless Chrome, then writes JSON into <pre id="probe">.
+(function () {
+  "use strict";
+  var errors = [];
+  window.onerror = function (msg) { errors.push(String(msg)); };
+  var nativeError = console.error;
+  console.error = function () {
+    errors.push(Array.prototype.join.call(arguments, " "));
+    nativeError.apply(console, arguments);
+  };
+
+  var result = {
+    webgl2: false,
+    renderer: null,
+    colorBufferFloat: false,
+    maxTextureSize: 0,
+    readback: null,
+    audioContext: false,
+    threeImport: "pending",
+    errors: errors
+  };
+
+  function finish() {
+    document.getElementById("probe").textContent = JSON.stringify(result);
+    document.title = "DONE";
+  }
+
+  try {
+    var canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    var gl = canvas.getContext("webgl2");
+    if (gl) {
+      result.webgl2 = true;
+      var debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+      result.renderer = debugInfo
+        ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+        : null;
+      result.colorBufferFloat = !!gl.getExtension("EXT_color_buffer_float");
+      result.maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      gl.clearColor(1, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      var pixel = new Uint8Array(4);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      result.readback = [pixel[0], pixel[1], pixel[2], pixel[3]];
+    }
+  } catch (e) {
+    errors.push("webgl2: " + e);
+  }
+
+  result.audioContext =
+    typeof AudioContext === "function" ||
+    typeof window.webkitAudioContext === "function";
+
+  // Dynamic import of three from the importmap CDN, 8 s timeout. The
+  // virtual-time budget keeps timers fast, so settle() runs at most once.
+  var settled = false;
+  function settle(value) {
+    if (settled) { return; }
+    settled = true;
+    result.threeImport = value;
+    finish();
+  }
+  setTimeout(function () { settle("timeout"); }, 8000);
+  import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js")
+    .then(function (three) {
+      settle(three.REVISION ? "ok:r" + three.REVISION : "ok");
+    })
+    .catch(function (e) {
+      settle("error:" + e);
+    });
+})();
+</script>
+</body>
+</html>

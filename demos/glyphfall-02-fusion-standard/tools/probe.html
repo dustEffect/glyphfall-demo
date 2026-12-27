@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glyphfall browser probe</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <pre id="probe">Probe starting...</pre>
+  <script type="module">
+    const report = {
+      browser: navigator.userAgent,
+      webgl2: false,
+      renderer: null,
+      colorBufferFloat: false,
+      maxTextureSize: 0,
+      readback: { ok: false, rgba: [] },
+      audioContext: typeof AudioContext === "function" || typeof webkitAudioContext === "function",
+      three: { ok: false, revision: null, error: null },
+      errors: []
+    };
+    const nativeConsoleError = console.error.bind(console);
+    console.error = (...args) => {
+      report.errors.push(args.map(String).join(" "));
+      nativeConsoleError(...args);
+    };
+    window.onerror = (message, source, line, column) => {
+      report.errors.push(`${message} (${source}:${line}:${column})`);
+    };
+
+    try {
+      const canvas = document.createElement("canvas");
+      const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
+      report.webgl2 = Boolean(gl);
+      if (gl) {
+        const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+        report.renderer = debugInfo
+          ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+          : gl.getParameter(gl.RENDERER);
+        report.colorBufferFloat = Boolean(gl.getExtension("EXT_color_buffer_float"));
+        report.maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+        gl.viewport(0, 0, 1, 1);
+        gl.clearColor(1, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        const pixel = new Uint8Array(4);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        report.readback.rgba = [...pixel];
+        report.readback.ok = pixel[0] === 255 && pixel[1] === 0 &&
+          pixel[2] === 0 && pixel[3] === 255 && gl.getError() === gl.NO_ERROR;
+      }
+    } catch (error) {
+      report.errors.push(`WebGL probe: ${error}`);
+    }
+
+    try {
+      const three = await Promise.race([
+        import("three"),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Three.js import timed out after 8 s")), 8000))
+      ]);
+      report.three.ok = Boolean(three.WebGLRenderer);
+      report.three.revision = three.REVISION;
+      if (!report.three.ok) report.three.error = "WebGLRenderer export missing";
+    } catch (error) {
+      report.three.error = String(error);
+    }
+
+    document.getElementById("probe").textContent = JSON.stringify(report);
+    document.title = "DONE";
+  </script>
+</body>
+</html>

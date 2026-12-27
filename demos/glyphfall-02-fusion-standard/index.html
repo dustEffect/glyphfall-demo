@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9e4d8">
+  <title>GLYPHFALL</title>
+  <link rel="stylesheet" href="src/ui/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <main id="demo" aria-label="Glyphfall audiovisual demo">
+    <div id="scene" aria-hidden="true"></div>
+    <div class="interface">
+      <header class="masthead">
+        <div>
+          <p class="eyebrow">A STUDY IN TYPE AND MOTION</p>
+          <h1>GLYPH<span>FALL</span></h1>
+        </div>
+        <p class="edition">120 BPM<br>60 BARS<br>04 ACTS</p>
+      </header>
+      <p id="allocation-warning" class="allocation-warning" role="status" hidden></p>
+      <section class="centerpiece" aria-label="Demo controls">
+        <div class="start-panel">
+          <p class="eyebrow">SOUND ON / FULL SCREEN</p>
+          <button type="button" id="start-demo" disabled>Start Demo <span aria-hidden="true">-&gt;</span></button>
+          <p id="start-error" role="alert" hidden></p>
+          <p id="query-display" class="query-display" hidden></p>
+        </div>
+      </section>
+      <footer class="hud">
+        <div class="hud-row">
+          <div class="act-display">
+            <p class="eyebrow">CURRENT ACT</p>
+            <p><strong id="act-number">01</strong> <span id="act-name">KINETIC TYPOGRAPHY</span></p>
+          </div>
+          <div class="navigation" aria-label="Act navigation">
+            <button type="button" id="previous-act" aria-label="Previous act" disabled>&lt;</button>
+            <button type="button" id="next-act" aria-label="Next act" disabled>&gt;</button>
+          </div>
+          <p class="fps"><span id="fps">0</span> FPS</p>
+        </div>
+        <label class="sr-only" for="demo-progress">Demo progress</label>
+        <progress id="demo-progress" max="1" value="0">0%</progress>
+        <div class="scroller-wrap">
+          <canvas id="text-scroller" aria-hidden="true"></canvas>
+          <p class="sr-only">Glyphfall. Type in motion. Mathematics made visible.</p>
+        </div>
+      </footer>
+    </div>
+    <section id="loading" class="loading" aria-label="Loading demo" aria-live="polite">
+      <div class="loading-content">
+        <p class="eyebrow">PREPARING GLYPHFALL</p>
+        <label for="loading-progress">Loading <span id="loading-percent">0%</span></label>
+        <progress id="loading-progress" max="1" value="0">0%</progress>
+        <button type="button" id="reload-demo" hidden>Reload demo</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Preview tool: one scene (?scene=<id>), the post chain (?post=1) or the asset test pattern,
+     driven by a synthetic frame; ?debug=1 writes the debug report into pre#demo-report. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>GLYPHFALL preview</title>
+  <style>
+    html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0d0d0f; }
+    canvas { display: block; }
+    #demo-report { display: none; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <pre id="demo-report"></pre>
+  <script type="module" src="preview.js"></script>
+</body>
+</html>

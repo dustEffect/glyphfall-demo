@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- Headless browser probe (not the demo): checks WebGL2, float targets, readback, AudioContext
+     and the three.js CDN import, then writes one JSON report into pre#probe for --dump-dom. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PENDING</title>
+</head>
+<body>
+<pre id="probe">{}</pre>
+<script type="module">
+// Probe-only constants; the demo's own constants live in src/config.js.
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const IMPORT_TIMEOUT_MS = 8000;
+const CANVAS_SIZE_PX = 4;
+const CLEAR_RED = [1, 0, 0, 1];
+const EXPECTED_PIXEL = [255, 0, 0, 255];
+
+const errors = [];
+window.onerror = (message, source, line) => { errors.push(`onerror: ${message} @${source}:${line}`); };
+window.addEventListener('unhandledrejection', (event) => { errors.push(`unhandledrejection: ${event.reason}`); });
+const originalConsoleError = console.error.bind(console);
+console.error = (...args) => { errors.push(`console.error: ${args.join(' ')}`); originalConsoleError(...args); };
+
+/**
+ * Creates a WebGL2 context and reads its capabilities plus one pixel after a red clear.
+ * Why readPixels: a software fallback can create a context yet return garbage, so readback proves it draws.
+ * @returns {object} webgl2 flag, renderer, vendor, float color buffer support, max texture size (px), pixel and readbackOk.
+ */
+function probeWebgl() {
+  const canvas = document.createElement('canvas');
+  canvas.width = CANVAS_SIZE_PX;
+  canvas.height = CANVAS_SIZE_PX;
+  const gl = canvas.getContext('webgl2');
+  if (!gl) return { webgl2: false };
+  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+  gl.clearColor(...CLEAR_RED);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  const pixel = new Uint8Array(EXPECTED_PIXEL.length);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  return {
+    webgl2: true,
+    renderer: debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+    vendor: debugInfo ? gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR),
+    extColorBufferFloat: Boolean(gl.getExtension('EXT_color_buffer_float')),
+    maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    pixel: Array.from(pixel),
+    readbackOk: EXPECTED_PIXEL.every((value, index) => pixel[index] === value),
+  };
+}
+
+/**
+ * Dynamically imports three.js from the importmap CDN, racing a timeout so a blocked network cannot hang the probe.
+ * @returns {Promise<object>} threeImportOk, threeRevision and threeError (null on success).
+ */
+async function probeThreeImport() {
+  const timeout = new Promise((_, reject) => {
+    setTimeout(() => reject(new Error(`timeout after ${IMPORT_TIMEOUT_MS} ms`)), IMPORT_TIMEOUT_MS);
+  });
+  try {
+    const three = await Promise.race([import(THREE_URL), timeout]);
+    return { threeImportOk: true, threeRevision: three.REVISION, threeError: null };
+  } catch (error) {
+    return { threeImportOk: false, threeRevision: null, threeError: String(error && error.message || error) };
+  }
+}
+
+/**
+ * Runs every check and publishes the report; the title flips to DONE so a reader knows the run finished.
+ * @returns {Promise<void>}
+ */
+async function runProbe() {
+  let webgl;
+  try {
+    webgl = probeWebgl();
+  } catch (error) {
+    webgl = { webgl2: false, webglError: String(error) };
+  }
+  const three = await probeThreeImport();
+  const report = {
+    userAgent: navigator.userAgent,
+    ...webgl,
+    audioContext: typeof (window.AudioContext || window.webkitAudioContext) === 'function',
+    ...three,
+    errors,
+  };
+  report.success = Boolean(report.webgl2 && report.readbackOk && report.threeImportOk);
+  document.getElementById('probe').textContent = JSON.stringify(report, null, 2);
+  document.title = 'DONE';
+}
+
+runProbe();
+</script>
+</body>
+</html>

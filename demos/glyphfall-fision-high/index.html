@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- GLYPHFALL: markup, importmap and the module entry only (C:47-48). ?act=N, ?t=S, ?debug=1. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GLYPHFALL</title>
+  <style>
+    html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0d0d0f; color: #e9e4d8;
+      font-family: ui-monospace, Menlo, Consolas, monospace; }
+    #stage canvas { display: block; position: fixed; inset: 0; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+      gap: 14px; background: #0d0d0f; z-index: 3; }
+    #loading[hidden], #hud[hidden], .hud-start[hidden] { display: none; }
+    .loading-title { font-size: 28px; letter-spacing: 0.4em; }
+    .loading-bar { width: 40vw; height: 2px; background: #2a2a2e; }
+    .loading-fill { width: 0; height: 100%; background: #ff3b1f; }
+    .loading-label { font-size: 11px; opacity: 0.7; }
+    #loading.failed .loading-label { color: #ff3b1f; opacity: 1; }
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 2; font-size: 11px; letter-spacing: 0.15em; }
+    .hud-title { position: absolute; top: 14px; left: 16px; font-size: 14px; letter-spacing: 0.5em; }
+    .hud-act { position: absolute; top: 16px; right: 16px; }
+    .hud-fps { position: absolute; top: 34px; right: 16px; opacity: 0.6; }
+    .hud-scroller { position: absolute; left: 0; bottom: 10px; width: 100vw; height: 28px; }
+    .hud-progress { position: absolute; left: 0; bottom: 0; width: 100vw; height: 2px; background: rgba(233, 228, 216, 0.15); }
+    .hud-progress-fill { width: 0; height: 100%; background: #ff3b1f; }
+    #hud button { pointer-events: auto; font: inherit; color: inherit; background: transparent; border: 1px solid rgba(233, 228, 216, 0.4);
+      padding: 4px 10px; cursor: pointer; }
+    .hud-skip { position: absolute; top: 52px; right: 16px; opacity: 0.5; }
+    .hud-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+    #demo-report { display: none; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="loading">
+    <div class="loading-title">GLYPHFALL</div>
+    <div class="loading-bar"><div class="loading-fill"></div></div>
+    <div class="loading-label">loading</div>
+  </div>
+  <div id="hud" hidden>
+    <div class="hud-title"></div>
+    <div class="hud-act"></div>
+    <div class="hud-fps"></div>
+    <button class="hud-skip" type="button">skip act &gt;</button>
+    <button class="hud-start" type="button" hidden>Start Demo</button>
+    <canvas class="hud-scroller"></canvas>
+    <div class="hud-progress"><div class="hud-progress-fill"></div></div>
+  </div>
+  <pre id="demo-report"></pre>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

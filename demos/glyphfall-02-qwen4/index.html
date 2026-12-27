@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glyphfall</title>
+<style>
+  /* Fullscreen piece: no scroll, 100vw x 100vh (contract UI). */
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #0d0d0f;
+    font-family: "Courier New", Courier, monospace;
+    color: #e9e4d8;
+  }
+  #demo-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+  }
+  #loading {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #0d0d0f;
+    letter-spacing: 0.2em;
+  }
+  #loading-label { font-size: 12px; color: #e9e4d8; }
+  #loading-track { width: 240px; height: 2px; background: #26262a; }
+  #loading-fill { width: 0%; height: 100%; background: #ff3b1f; }
+  #loading-error { font-size: 12px; color: #ff3b1f; max-width: 80vw; text-align: center; }
+  #title-host {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    pointer-events: none;
+  }
+  #hud {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+  }
+  #hud button {
+    pointer-events: auto;
+    font: inherit;
+    letter-spacing: 0.15em;
+    color: #e9e4d8;
+    background: transparent;
+    border: 1px solid #e9e4d855;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+  #hud button:hover { border-color: #ff3b1f; color: #ff3b1f; }
+  #hud-act { position: absolute; top: 16px; left: 18px; }
+  #hud-fps { position: absolute; top: 32px; left: 18px; color: #e9e4d899; }
+  #hud-skip { position: absolute; right: 18px; bottom: 18px; }
+  #hud-start {
+    position: absolute;
+    left: 50%;
+    bottom: 42px;
+    transform: translateX(-50%);
+    padding: 10px 26px;
+  }
+  #hud-progress-track {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 2px;
+    background: #e9e4d822;
+  }
+  #hud-progress-fill { width: 0%; height: 100%; background: #ff3b1f; }
+  /* The debug report stays in the DOM for headless checks, hidden by CSS. */
+  #demo-report { display: none; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="demo-canvas"></canvas>
+<div id="title-host"></div>
+<div id="hud" hidden>
+  <div id="hud-act"></div>
+  <div id="hud-fps"></div>
+  <div id="hud-progress-track"><div id="hud-progress-fill"></div></div>
+  <button id="hud-skip" type="button">SKIP ACT</button>
+  <button id="hud-start" type="button">START DEMO</button>
+</div>
+<div id="loading">
+  <div id="loading-label">LOADING</div>
+  <div id="loading-track"><div id="loading-fill"></div></div>
+  <div id="loading-error"></div>
+</div>
+<pre id="demo-report" hidden></pre>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

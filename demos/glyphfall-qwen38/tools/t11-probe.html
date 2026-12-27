@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>T11 transition probe</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+<pre id="probe">RUNNING</pre>
+<script type="module">
+import * as THREE from 'three';
+import { ACTS } from '../src/core/timeline.js';
+import { createTransitionDirector } from '../src/app/transitions.js';
+import { createPostChain } from '../src/gfx/postprocessing.js';
+
+const results = [];
+const errors = [];
+window.addEventListener('error', (event) => errors.push(event.message || 'uncaught error'));
+const originalConsoleError = console.error;
+console.error = (...args) => {
+  errors.push(args.map((a) => (typeof a === 'string' ? a : String(a))).join(' '));
+  originalConsoleError(...args);
+};
+
+function finish(payload) {
+  document.getElementById('probe').textContent = JSON.stringify(payload);
+}
+
+async function run() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = 720;
+  canvas.style.cssText = 'position: fixed; inset: 0; width: 1280px; height: 720px; display: block;';
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+  renderer.setPixelRatio(1);
+  renderer.setSize(1280, 720, false);
+
+  function makeColorScene(color) {
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const material = new THREE.ShaderMaterial({
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 uColor; void main() { gl_FragColor = vec4(uColor, 1.0); }',
+      uniforms: { uColor: { value: new THREE.Vector3(...color) } },
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return { render(target) { renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); } };
+  }
+
+  const sceneA = makeColorScene([1, 0, 0]); // red: act 1 stand-in
+  const sceneB = makeColorScene([0, 0, 1]); // blue: act 2 stand-in
+  const scenes = {
+    'kinetic-typography': { id: 'kinetic-typography', update() {}, render(_r, target) { sceneA.render(target); } },
+    mandelbulb: { id: 'mandelbulb', update() {}, render(_r, target) { sceneB.render(target); } },
+  };
+
+  const atlas = new THREE.DataTexture(new Uint8Array(16 * 16).fill(128), 16, 16, THREE.RedFormat, THREE.UnsignedByteType);
+  atlas.needsUpdate = true;
+
+  const director = createTransitionDirector({ THREE, renderer, dispose: { register() {} }, atlas });
+  director.prepare();
+  const mixTarget = new THREE.WebGLRenderTarget(1280, 720);
+
+  function readRenderTarget(target) {
+    const w = 8, h = 8;
+    const buffer = new Uint8Array(w * h * 4);
+    renderer.readRenderTargetPixels(target, 636, 352, w, h, buffer);
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < w * h; i += 1) { r += buffer[i * 4]; g += buffer[i * 4 + 1]; b += buffer[i * 4 + 2]; }
+    return [r / (w * h) / 255, g / (w * h) / 255, b / (w * h) / 255].map((v) => Math.round(v * 1000) / 1000);
+  }
+
+  sceneA.render(mixTarget);
+  results.push({ step: 'control-sceneA-direct', mixTarget: readRenderTarget(mixTarget) });
+
+  for (const t of [24.0, 24.5, 25.0, 25.5, 25.9]) {
+    const handled = director.present({ frame: { time: t, act: ACTS[1], features: { kick: 0 } }, scenes, renderer, target: mixTarget });
+    results.push({ step: `window-t=${t}`, handled, mix: readRenderTarget(mixTarget) });
+  }
+
+  // Full app path: real post chain, mix into its readBuffer, canvas readback.
+  const post = await createPostChain(THREE, renderer);
+  const gl = renderer.getContext();
+  function readCanvasCenter() {
+    const w = 8, h = 8;
+    const buffer = new Uint8Array(w * h * 4);
+    gl.readPixels(636, 352, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < w * h; i += 1) { r += buffer[i * 4]; g += buffer[i * 4 + 1]; b += buffer[i * 4 + 2]; }
+    return [r / (w * h) / 255, g / (w * h) / 255, b / (w * h) / 255].map((v) => Math.round(v * 1000) / 1000);
+  }
+  for (const t of [24.5, 25.0, 25.5]) {
+    director.present({ frame: { time: t, act: ACTS[1], features: { kick: 0 } }, scenes, renderer, target: post.readBuffer() });
+    post.render(0.016);
+    results.push({ step: `postchain-t=${t}`, canvas: readCanvasCenter() });
+  }
+
+  finish({ results, errors });
+}
+
+run().catch((error) => finish({ fatal: String(error && error.stack || error), errors }));
+</script>
+</body>
+</html>

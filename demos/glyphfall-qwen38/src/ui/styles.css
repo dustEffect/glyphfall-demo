@@ -1,0 +1,171 @@
+/* GLYPHFALL UI stylesheet (contract UI rule): 100vw x 100vh, no scroll,
+   and the restricted palette. The hex values must stay in sync with the
+   PALETTE in src/core/config.js (the single source of truth for the
+   constants): paper, ink and signal are used here; gold is reserved for
+   the fractal context and never appears in the UI. No neon. */
+
+:root {
+  --paper: #e9e4d8;
+  --ink: #0d0d0f;
+  --signal: #ff3b1f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* The HUD floats over the full-viewport canvas: one ink bar with the
+   paper wave window in the middle, and a thin progress line below it.
+   The bar does not eat clicks meant for the canvas below. */
+.hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.hud-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.hud-scroller {
+  flex: 1;
+  height: 26px;
+  background: var(--paper);
+}
+
+.hud-indicator {
+  min-width: 200px;
+  text-align: right;
+}
+
+.hud-fps {
+  min-width: 64px;
+  text-align: right;
+}
+
+.hud-skips {
+  display: flex;
+  gap: 4px;
+}
+
+.hud-skip,
+.hud-start {
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid var(--paper);
+  padding: 3px 8px;
+}
+
+.hud-skip {
+  width: 24px;
+  padding: 3px 0;
+  text-align: center;
+}
+
+.hud-skip:hover,
+.hud-skip:focus-visible,
+.hud-start:hover,
+.hud-start:focus-visible {
+  color: var(--signal);
+  border-color: var(--signal);
+  outline: none;
+}
+
+/* The thin progress bar: the whole piece, one 3px line under the bar. */
+.hud-progress {
+  width: 100%;
+  height: 3px;
+  background: var(--ink);
+}
+
+.hud-progress-fill {
+  height: 100%;
+  width: 0;
+  background: var(--signal);
+}
+
+/* The loading screen: paper, never white. It covers the viewport until
+   every generator has reported, or the failure message stays on screen. */
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.loading-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 8px;
+}
+
+.loading-status {
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.loading-track {
+  width: min(420px, 70vw);
+  height: 8px;
+  border: 1px solid var(--ink);
+}
+
+.loading-fill {
+  height: 100%;
+  width: 0;
+  background: var(--signal);
+}
+
+.loading-error {
+  max-width: 70vw;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--signal);
+}

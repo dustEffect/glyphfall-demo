@@ -8,7 +8,7 @@ importmap, no bundler, no npm, no build step, no external assets.
 
 ## Serve
 
-Any static server works; from the repository root:
+Any static server works; from this directory:
 
 ```bash
 python3 -m http.server 8000 --bind 127.0.0.1
@@ -31,7 +31,7 @@ timeline start together.
 ## Tests
 
 Pure-logic unit tests, zero dependencies, `node:test`, run from the
-repository root:
+this directory:
 
 ```bash
 node --test

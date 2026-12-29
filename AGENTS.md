@@ -20,6 +20,18 @@ main session. Any other request is ordinary work in this session, including
 `grill-with-docs`, `to-spec`, `to-tickets`, `implement` and `implement-spec`.
 An agent launched with a brief follows its role file instead.
 
+## Node
+
+The repo pins Node in `.nvmrc`. Each shell call starts fresh, so activate
+the pinned version inside the same command as the node work:
+
+```bash
+source ~/.nvm/nvm.sh && nvm use && <node command>
+```
+
+The node work runs only once nvm prints `Now using node vX` matching
+`.nvmrc`.
+
 ## Check command
 
 From the repo root, `./check.sh` runs the `node:test` suites of every demo

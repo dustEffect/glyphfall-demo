@@ -22,15 +22,15 @@ An agent launched with a brief follows its role file instead.
 
 ## Node
 
-The repo pins Node in `.nvmrc`. Each shell call starts fresh, so activate
-the pinned version inside the same command as the node work:
+`check.sh` runs on the Node pinned in `.nvmrc` itself. For any other node
+command, activate the pinned version inside the same command as the work,
+because each shell call starts fresh:
 
 ```bash
 source ~/.nvm/nvm.sh && nvm use && <node command>
 ```
 
-The node work runs only once nvm prints `Now using node vX` matching
-`.nvmrc`.
+The command runs only once nvm prints `Now using node vX` matching `.nvmrc`.
 
 ## Check command
 

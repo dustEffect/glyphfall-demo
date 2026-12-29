@@ -1,0 +1,77 @@
+Constrói a demo GLYPHFALL. O pedido são dois ficheiros: demo-prompts/spec-c-glyphfall.txt (o que construir) e demo-prompts/contract.txt (como construir). Lê os dois por inteiro antes de começares. Este prompt acrescenta o que eles não dizem: a direção de arte, os requisitos que têm precedência sobre eles e a prova de que cada ato funciona.
+
+=====================================================================
+PEDIDO
+=====================================================================
+- Identificador da run, a que chamo <RUN> abaixo: o nome do teu modelo atual + o nome do projeto, em minúsculas, só com a-z, 0-9 e hífens, por exemplo "gpt-6-luna-glyphfall". Se não souberes o nome exato do teu modelo, usa o que a tua sessão indicar (ou o do harness).
+- Branch: "git switch -c demo/<RUN>" a partir da main. Entregáveis em demos/<RUN>/ (cria-a dentro de demos/, que já existe). Os caminhos do contrato são relativos a essa pasta. Escreve só aí.
+- Ficheiros criados: inglês e só ASCII, sem acentos. Conversa e relatório final comigo: português.
+
+=====================================================================
+AUTONOMIA TOTAL (sem intervenção humana)
+=====================================================================
+- Ninguém responde durante a run. Decide tu sempre que o pedido deixar uma escolha em aberto, e regista a decisão em docs/ARCHITECTURE.md. Não perguntes, não peças confirmação, não termines o turno à espera.
+- Quando algo bloquear (validação, erro de ferramenta), diagnostica e age. Só páras quando o contrato o diz.
+- A única mensagem que me envias é o relatório final.
+
+=====================================================================
+ORDEM DE TRABALHO (cada passo só acaba quando o seu critério é verdade)
+=====================================================================
+1. PREFLIGHT DO BROWSER, como o contrato descreve. Acaba quando docs/PREFLIGHT.md tem estado OK, PARTIAL ou FAIL e está comitado.
+2. DIREÇÃO DE ARTE: escreve docs/ART.md (ver abaixo) antes de qualquer código de cena. Acaba quando tem tudo o que a secção pede e está comitado.
+3. ARQUITETURA E GATE: docs/ARCHITECTURE.md e o esqueleto do contrato, o fluxo Start (requisito 1) e tools/act-gate.sh (ver GATE). Acaba quando o gate corre sobre cena vazia e dá FAIL em todos os atos. Um gate que dá PASS sobre uma cena vazia está errado: corrige-o primeiro (o gate arranca red).
+4. ATOS, um de cada vez, pela ordem da spec. Um ato só fica feito quando o gate dá PASS em todos os seus frames e, nos atos já feitos antes dele, continua a dar PASS (regressão). Comita cada ato fechado.
+5. ÁUDIO e PÓS-PROCESSAMENTO como marcos, cada um seguido do gate completo.
+6. PASSAGEM FINAL: gate completo, "node --test tests/", docs/CHECKLIST.md e README.md, e a limpeza pedida em GIT E LIMITES.
+
+=====================================================================
+DIREÇÃO DE ARTE (docs/ART.md)
+=====================================================================
+A tensão desta demo é: ordem contra caos. A grelha suíça e a regra do alinhamento são rompidas por matemática viva e recompõem-se no fim. Todas as decisões visuais e sonoras servem esta tensão. O aspeto de cada frame é uma decisão tua, tomada antes de escreveres a cena e verificada depois nas imagens.
+
+docs/ART.md contém, por ato:
+- FRAME-ASSINATURA: uma imagem que só esta demo produz. Descreve-a em duas linhas (o que está no centro, o que está à frente e ao fundo, a cor dominante, o espaço vazio) e dá o segundo exato em que aparece. A composição tem um ponto focal claro, três planos (frente, meio, fundo), contraste de escala e espaço vazio deliberado, com as cores da paleta da spec.
+- IDEIA PRÓPRIA: um elemento inventado por ti, além da spec, implementado e visível no frame-assinatura. Pontos de partida: a pilha de letras que, ainda assim, se alinha no compasso 12; o ouro só nos fractais, como surpresa de cor; o título a crescer da pele de reação-difusão. Podes trocá-los por melhores.
+- LUZ: quem é a luz principal, o contraluz e o enchimento, e de que cor.
+- RITMO: o que acontece à câmara e à luz em cada drop e em cada kick forte.
+- CÂMARA COMO DADOS: lista de key poses {t, pos, target, fov, assunto}. O assunto é um objeto ou o centro da ação, com a distância mínima e máxima da câmara a ele. As transições entre poses usam curvas de easing autorais, e a câmara só se move entre key poses.
+- BEATS DE LEITURA: os segundos exatos em que uma letra ou palavra tem de ser lida, com a pose da câmara e a orientação do texto nesse instante. Nesta demo: GLYPHFALL formado pela pilha de letras no compasso 12 (lido de frente) e o título que cresce da pele de reação-difusão no ato 4.
+
+=====================================================================
+GATE (tools/act-gate.sh)
+=====================================================================
+O gate usa tools/browser-check.sh. Para cada ato, corre a demo (?debug=1&act=N&t=SEGUNDO) em todos estes segundos: início, 25%, 50%, 75% e fim do ato, um frame de cada lado de cada transição entre atos, o frame-assinatura e cada beat de leitura. Por linha (ato, segundo) imprime PASS ou FAIL e acaba com exit code diferente de 0 se alguma falhar. PASS exige:
+- consoleErrors == [] e glslErrors == [], e counts dentro dos números de aceitação da spec;
+- frameMeanLuma > 0.02 e frameSpread > 0.05 (diferença entre a célula mais clara e a mais escura de frameGrid), ou seja, imagem com estrutura e não de cor uniforme;
+- diferença média entre o frameGrid de frames consecutivos do mesmo ato > 0.01, ou seja, há movimento;
+- cameraTargetInView == true e cameraInsideObject == false;
+- nos beats de leitura, textFacing > 0.8 e textUpAlign > 0.95 (requisito 2).
+Expõe em __DEMO__ os campos que o gate lê: frameGrid (os 144 valores de luminância 16x9 que já alimentam frameMeanLuma), frameSpread, cameraTargetInView, cameraInsideObject, textFacing, textUpAlign, started e startButtonVisible.
+
+Visão. Usa o Chrome headless sempre que possível, depois de cada marco e de cada correção visual, e não só no fim. Se consegues ler imagens, captura um PNG (--screenshot, fora do repositório) de cada frame-assinatura e de cada beat de leitura, olha para ele e compara-o com o que escreveste em ART.md: se a imagem diverge (vazia, escura, enquadramento errado, letra ilegível, cor fora da paleta, composição sem ponto focal), corrige a cena ou revê o ART.md com a razão, e volta a ver. O ciclo ver, corrigir, voltar a ver acaba quando cada frame-assinatura mostra o que ART.md descreve. Se não consegues ler imagens, o gate é a tua única prova: diz isso no relatório final.
+
+=====================================================================
+REQUISITOS (prevalecem sobre o contrato e a spec onde divergirem)
+=====================================================================
+1. START. Depois do clique, o botão "Start Demo", o loading e qualquer intro desaparecem de vez (removidos ou display:none), sem cobrir a cena nem intercetar o rato. O clique e ?autostart=1 chamam a mesma função de arranque. Depois do arranque, started == true e startButtonVisible == false.
+2. TEXTO DE FRENTE. Nos beats de leitura, o texto tem a frente virada para a câmara (textFacing: produto escalar da frente do texto com a direção ao olho, > 0.8), o cima alinhado com o cima do ecrã (textUpAlign: cosseno, > 0.95), sem espelhamento nem escala negativa, e nenhuma geometria entre o texto e a câmara. Fora dos beats as letras podem tombar.
+3. CÂMARA NA AÇÃO. Em todos os instantes de cada ato, o assunto da key pose ativa está dentro do campo de visão e a câmara está fora de qualquer objeto, esfera, fractal ou volume, a uma distância ao assunto dentro do intervalo da key pose e acima do plano near. Nos raymarchers, mantém uma cópia em JS do SDF do shader e avalia-a na posição da câmara (distância > 0.05). Valida-o ao longo de todo o percurso da câmara, com frames intermédios, e não só nas key poses.
+4. TEXTURAS REAIS. Cada material principal usa uma textura PBR real, descarregada com curl para demos/<RUN>/assets/ de fontes com licença livre (ambientCG ou Poly Haven, CC0): albedo, normal e roughness, e ao ou displacement quando existirem, em 1K e com ficheiros de até 2 MB. Regista fonte, URL e licença de cada ficheiro em docs/ASSETS.md. Descarregas só no terminal, durante o trabalho: a demo lê tudo de assets/ locais e só vai à net pelo importmap do three. Se um download falhar, regista-o em docs/ASSETS.md e usa o gerador procedural nesse material. O que não existe como textura de net (atlas SDF, 3D noise, simulações, LUTs) continua gerado por código.
+5. SOM 808. Kick 808 longo e grave com "boom" (seno com queda de frequência e cauda de sub), baixo 808 sustentado, hi-hats e snares/claps secos, batidas fortes em compasso. Sintetiza com Web Audio (preferível, cumpre o contrato) ou usa amostras livres de assets/ registadas em docs/ASSETS.md. O kick dispara o uKick e o ducking.
+
+=====================================================================
+GIT E LIMITES
+=====================================================================
+- Usa o git na branch demo/<RUN>: commits pequenos e atómicos, Conventional Commits, "git add" com caminhos explícitos. Autorizo commits nesta run, mesmo que o AGENTS.md peça o contrário. Worktrees, se as usares, ficam fora do repositório e fundem-se em demo/<RUN>.
+- Limites: sem remote, por isso sem push, fetch nem pull; a main e as branches de outras runs ficam intocadas; só reescreves histórico desta run; .gitignore, a configuração do git e tudo fora de demos/<RUN>/ ficam como estão.
+- Fontes: lê só o que este pedido aponta. Em demos/ lês apenas demos/<RUN>/ (as outras pastas são de runs anteriores), e ficam de fora session/ e demo-prompts/orchestrate-*.txt. Cada run parte do zero.
+- Browser: só navegas para http://127.0.0.1:<porta>/ e para o CDN do importmap, com perfil temporário próprio e sem janelas visíveis.
+- No fim: checkout limpo, sem ficheiros de log no repositório, sem servidores nem processos do Chrome a correr, e nada fundido na main.
+
+=====================================================================
+RELATÓRIO FINAL (a única mensagem para mim, em português, conciso)
+=====================================================================
+1. Estado: DONE, PARTIAL ou BLOCKED, com a razão em uma linha.
+2. Branch, número de commits, "node --test tests/", estado do PREFLIGHT DO BROWSER e resultado do gate completo (linhas PASS e FAIL).
+3. Tabela por ato: frame-assinatura (segundo), ideia própria, resultado do gate, e se viste a imagem ou só os números.
+4. Requisitos do contrato, da spec ou deste prompt NÃO cumpridos, decisões tomadas por tua conta e o que não conseguiste confirmar.

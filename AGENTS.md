@@ -19,3 +19,10 @@ language, read `~/projects/scripts/orchestration/PLAN.md` first: you are its
 main session. Any other request is ordinary work in this session, including
 `grill-with-docs`, `to-spec`, `to-tickets`, `implement` and `implement-spec`.
 An agent launched with a brief follows its role file instead.
+
+## Check command
+
+From the repo root, `./check.sh` runs the `node:test` suites of every demo
+that has one (today: `demos/glyphfall`, 168 tests) and exits non-zero if any
+fails. It is plain bash + node, no npm and no build step. The per-demo browser
+preflight is separate: `demos/<name>/tools/browser-check.sh <path>`.

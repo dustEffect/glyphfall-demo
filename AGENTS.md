@@ -11,3 +11,11 @@ The five canonical triage labels, each string equal to its role name. See `docs/
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Orchestration
+
+The orchestration plan is opt-in. When the owner says "orchestrate", in any
+language, read `~/projects/scripts/orchestration/PLAN.md` first: you are its
+main session. Any other request is ordinary work in this session, including
+`grill-with-docs`, `to-spec`, `to-tickets`, `implement` and `implement-spec`.
+An agent launched with a brief follows its role file instead.

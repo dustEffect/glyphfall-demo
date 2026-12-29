@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABYSS</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #020b14; height: 100%; font-family: monospace; }
+  #scene-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; }
+  #ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  #hud { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 5px; }
+  .title { color: #9fe8ff; font-size: 12px; letter-spacing: 0.34em; opacity: 0.85; }
+  #scroller { overflow: hidden; width: 100%; height: 26px; opacity: 0.9; }
+  #scroller-canvas { display: block; }
+  .act { color: #1de9b6; font-size: 11px; letter-spacing: 0.18em; text-shadow: 0 0 8px rgba(29, 233, 182, 0.45); }
+  .hud-row { display: flex; align-items: center; gap: 14px; }
+  .progress { flex: 1; height: 3px; background: rgba(158, 232, 255, 0.14); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #1de9b6, #9fe8ff); transition: width 0.12s linear; }
+  .fps { color: rgba(158, 232, 255, 0.6); font-size: 10px; }
+  #start, #skip { z-index: 30; pointer-events: auto; background: rgba(4, 20, 30, 0.6); color: #9fe8ff; border: 1px solid rgba(158, 232, 255, 0.35); padding: 6px 16px; font-family: monospace; font-size: 11px; letter-spacing: 0.22em; cursor: pointer; border-radius: 3px; text-transform: uppercase; }
+  #start:hover, #skip:hover { background: rgba(29, 233, 182, 0.15); border-color: rgba(29, 233, 182, 0.6); color: #1de9b6; }
+  #start.hidden, #skip.hidden { display: none; }
+  #start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 13px; padding: 12px 26px; }
+  #skip { position: absolute; right: 16px; bottom: 76px; }
+  #loading { position: fixed; inset: 0; z-index: 20; background: #020b14; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; transition: opacity 0.5s; }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+  #loading .big { color: #9fe8ff; font-size: 22px; letter-spacing: 0.5em; }
+  #loading label { color: rgba(158, 232, 255, 0.65); font-size: 10px; letter-spacing: 0.2em; }
+  #loading .bar { width: 320px; height: 2px; background: rgba(158, 232, 255, 0.12); }
+  #loading .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #1de9b6, #9fe8ff); transition: width 0.2s; }
+  #demo-report { display: none; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="loading">
+  <div class="big">ABYSS</div>
+  <div class="bar"><div class="bar-fill"></div></div>
+  <label>LOADING</label>
+</div>
+<button id="start" class="hidden">Start Demo</button>
+<button id="skip" class="hidden">Skip Act</button>
+<div id="ui">
+  <div id="hud">
+    <div class="title">ABYSS</div>
+    <div id="scroller"><canvas id="scroller-canvas"></canvas></div>
+    <div class="act">ACT 1 - DESCENT</div>
+    <div class="hud-row">
+      <div class="progress"><div class="progress-fill"></div></div>
+      <div class="fps">-- FPS</div>
+    </div>
+  </div>
+</div>
+<pre id="demo-report" hidden></pre>
+<script>
+  window.addEventListener("error", (e) => {
+    const label = document.querySelector("#loading label");
+    if (label) label.textContent = "ERROR: " + (e.error?.message || e.message || "unknown") + " | " + String(e.error?.stack || "").split("\n").slice(0, 4).join(" | ");
+  });
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
